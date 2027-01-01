@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-HK"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全年公報庫已遷移至 JRE 研習室</title>
+<p><a id="new" href="https://wilsonma0721-bit.github.io/jre-studio/press/">開啟全年公報庫</a></p>
+<script>
+const next=document.getElementById("new")
+const file=location.pathname.split("/hk-gov-press/").pop()
+if(file.startsWith(encodeURIComponent("公報")+"/")||file.endsWith(".csv")||file.endsWith(".jsonl"))next.href="https://raw.githubusercontent.com/wilsonma0721-bit/jre-studio/main/press/"+file
+else if(["recent.json","status.json"].includes(file))next.href+=file
+location.replace(next.href+location.search+location.hash)
+</script></html>

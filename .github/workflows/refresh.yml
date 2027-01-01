@@ -1,7 +1,5 @@
-name: Refresh and publish
+name: Preserve old bookmarks
 on:
-  schedule:
-    - cron: '17 10,22 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -12,34 +10,18 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
     permissions:
-      contents: write
-    outputs:
-      partial: ${{ steps.update.outputs.partial }}
+      contents: read
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: main
-      - name: Check sources and build snapshot
-        if: github.event_name != 'push'
-        id: update
-        run: python3 -Bu 工具/refresh.py
-      - name: Store verified changes
-        if: github.event_name != 'push'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- 公報 公報檢索.html 公報索引.csv 公報索引.jsonl 工具/閱讀快取 status.json recent.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update public sources $(TZ=Asia/Hong_Kong date '+%F %R HKT')"
-            git push origin HEAD:main
-          fi
-      - name: Stage web files only
+          sparse-checkout: |
+            redirect.html
+          sparse-checkout-cone-mode: false
+      - name: Route to the unified archive
         run: |
           mkdir _site
-          cp -R index.html .nojekyll 使用說明.md 公報 公報檢索.html 公報索引.csv 公報索引.jsonl 工具 更新公報.command status.json recent.json _site/
-          find _site -name '__pycache__' -type d -prune -exec rm -rf '{}' +
+          for f in index.html 公報檢索.html 404.html; do cp redirect.html "_site/$f"; done
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
@@ -57,8 +39,3 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v4
         id: publish
-      - name: Notify maintainer if any source needs retry
-        if: needs.collect.outputs.partial == 'true'
-        run: |
-          echo '::error::Published the latest usable snapshot. See source status for pending retries.'
-          exit 1
